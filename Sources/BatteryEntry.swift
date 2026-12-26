@@ -6,11 +6,14 @@ import IOKit
 @_silgen_name("IOPSSetPowerSourceDetails") private func IOPSSetPowerSourceDetails(_ id: OpaquePointer, _ details: CFDictionary) -> IOReturn
 @_silgen_name("IOPSReleasePowerSource") private func IOPSReleasePowerSource(_ id: OpaquePointer) -> IOReturn
 
-/// The iPhone's row in the Batteries widget. macOS removes it by itself if the app dies.
+/// One device's row in the Batteries widget. macOS removes it by itself if the app dies.
 final class BatteryEntry {
+  private let kind: DeviceKind
   private var source: OpaquePointer?
 
-  func show(_ status: PhoneStatus, name: String) {
+  init(_ kind: DeviceKind) { self.kind = kind }
+
+  func show(_ status: BatteryStatus, name: String) {
     if source == nil {
       let result = IOPSCreatePowerSource(&source)
       guard result == kIOReturnSuccess else {
@@ -19,16 +22,21 @@ final class BatteryEntry {
         return
       }
     }
-    // The widget has no "iPhone" accessory type. Apple vendor + USB + product 5016 (an iPhone battery case)
-    // is what makes it draw an iPhone-shaped icon; any Bluetooth entry gets the generic Bluetooth icon.
-    let details: [String: Any] = [
+    var details: [String: Any] = [
       "Type": "Accessory Source", "Name": name, "Part Identifier": "Single",
-      "Accessory Identifier": "phonebattery.iphone", "Group Identifier": "phonebattery.iphone",
-      "Transport Type": "USB", "Vendor ID": 1452, "Product ID": 5016,
+      "Accessory Identifier": "phonebattery.\(kind.rawValue)", "Group Identifier": "phonebattery.\(kind.rawValue)",
       "Power Source State": status.pluggedIn ? "AC Power" : "Battery Power",
       "Current Capacity": status.percent, "Max Capacity": 100,
       "Is Present": true, "Is Charging": status.charging, "Is Charged": status.full,
     ]
+    switch kind {
+    case .phone:
+      // The widget has no "iPhone" accessory type. Apple vendor + USB + product 5016 (an iPhone battery case)
+      // is what makes it draw an iPhone-shaped icon; any Bluetooth entry gets the generic Bluetooth icon.
+      details.merge(["Transport Type": "USB", "Vendor ID": 1452, "Product ID": 5016]) { $1 }
+    case .watch:
+      details.merge(["Transport Type": "Bluetooth", "Vendor ID": 76, "Accessory Category": "Watch"]) { $1 }
+    }
     let result = IOPSSetPowerSourceDetails(source!, details as CFDictionary)
     if result != kIOReturnSuccess { log.error("update failed: \(result)") }
   }

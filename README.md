@@ -2,12 +2,13 @@
 
 # PhoneBattery
 
-Shows your iPhone's battery in the Mac's own Batteries widget, next to your Mac and AirPods. Nothing to install on the iPhone.
+Shows your iPhone's and Apple Watch's batteries in the Mac's own Batteries widget, next to your Mac and AirPods. Nothing to install on either.
 
 - Percentage and charging state, refreshed every 2 minutes over Wi-Fi
-- Falls back to Bluetooth (percentage only) when Wi-Fi gets no answer
+- Apple Watch included, read through your iPhone; turn it off in the window if you don't want it
+- Falls back to Bluetooth for the iPhone (percentage only) when Wi-Fi gets no answer
 - Small window to pick your iPhone and turn on Start at login
-- Makes no internet connections; it only talks to your iPhone
+- Makes no internet connections; it only talks to your iPhone and Apple Watch
 
 ## Install
 
@@ -29,24 +30,41 @@ open /Applications/PhoneBattery.app
 
 Allow Bluetooth if macOS asks. If you use a firewall such as Little Snitch, allow PhoneBattery to connect to your iPhone.
 
+## Command line
+
+`./build.sh --install` also adds a `phonebattery` command, so scripts and other apps can use the readings:
+
+```sh
+phonebattery                              # both devices
+phonebattery --json                       # for programs
+phonebattery --device watch --field percent
+phonebattery --refresh                    # take a new reading first
+phonebattery help
+```
+
+The app has to be running. [LLMS.md](LLMS.md) describes the output and errors for AI assistants and scripts.
+
 ## Good to know
 
 - It uses private macOS functions, so a macOS update could break it, and it can't go on the App Store. It has only been tested on macOS 27.3 on Apple silicon.
 - The widget has no iPhone icon for accessories, so PhoneBattery uses the one for an iPhone battery case, which looks almost the same.
 - Over Bluetooth, charging is a guess based on whether the level is rising.
-- The iPhone leaves the widget after about 20 minutes without an answer, or when you quit the app.
+- The watch needs the iPhone to be reachable over Wi-Fi. It has no Bluetooth fallback, and can take a minute to appear.
+- With more than one Apple Watch, only one is shown.
+- A device leaves the widget after about 20 minutes without an answer, or when you quit the app.
 
 ## Uninstall
 
-Turn off **Start at login**, quit PhoneBattery, then delete it from Applications.
+Turn off **Start at login**, quit PhoneBattery, then delete it from Applications. Also delete the `phonebattery` link (`which phonebattery` shows where it is) and `~/Library/Application Support/PhoneBattery`.
 
 ## How it works
 
 | File | Job |
 | --- | --- |
-| `Sources/WiFiReader.swift` | Reads the battery from a trusted iPhone through Apple's MobileDevice framework |
+| `Sources/WiFiReader.swift` | Reads the batteries of a trusted iPhone and its watch through Apple's MobileDevice framework |
 | `Sources/BluetoothReader.swift` | Reads the standard Bluetooth battery level |
-| `Sources/BatteryEntry.swift` | Adds the iPhone to the system's power-source list, which the widget reads |
+| `Sources/BatteryEntry.swift` | Adds each device to the system's power-source list, which the widget reads |
+| `Sources/CLI.swift` | The `phonebattery` command, which reads the file written by `Sources/StatusFile.swift` |
 | `Sources/Monitor.swift` | Decides when to read and which source to use |
 
 `swift Scripts/make-icon.swift` redraws the icon.

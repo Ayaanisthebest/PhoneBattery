@@ -2,9 +2,10 @@ import AppKit
 import os
 import SwiftUI
 
-let bundleID = Bundle.main.bundleIdentifier ?? "PhoneBattery"
+let bundleID = "io.github.ayaanisthebest.PhoneBattery"  // Bundle.main is not the app when run through the command link
 let log = Logger(subsystem: bundleID, category: "main")
 let showWindow = Notification.Name("\(bundleID).showWindow")
+let refreshRequest = Notification.Name("\(bundleID).refresh")
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
   private let monitor = Monitor()
@@ -14,6 +15,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
   func applicationDidFinishLaunching(_ notification: Notification) {
     if LoginItem.isEnabled { LoginItem.set(true) }  // keeps the path right if the app was moved
     DistributedNotificationCenter.default().addObserver(self, selector: #selector(openWindow), name: showWindow, object: nil)
+    DistributedNotificationCenter.default().addObserver(self, selector: #selector(refresh), name: refreshRequest, object: nil)
     signal(SIGTERM, SIG_IGN)
     terminate = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
     terminate?.setEventHandler { NSApp.terminate(nil) }
@@ -28,6 +30,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
   }
 
   func applicationWillTerminate(_ notification: Notification) { monitor.stop() }
+
+  @objc private func refresh() { monitor.refresh() }
 
   @objc private func openWindow() {
     if window == nil {
@@ -63,9 +67,10 @@ func makeMenu() -> NSMenu {
   return bar
 }
 
+CLI.runIfNeeded()
+
 // A second copy would list the phone twice, so it asks the running one to show its window and quits.
-let lock = open(NSTemporaryDirectory() + "\(bundleID).lock", O_CREAT | O_RDWR | O_CLOEXEC, 0o600)
-if flock(lock, LOCK_EX | LOCK_NB) != 0 {
+if !AppLock.take() {
   if !CommandLine.arguments.contains("--background") {
     DistributedNotificationCenter.default().postNotificationName(showWindow, object: nil, deliverImmediately: true)
   }

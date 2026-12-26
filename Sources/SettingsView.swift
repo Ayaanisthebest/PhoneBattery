@@ -21,8 +21,18 @@ struct SettingsView: View {
       VStack(alignment: .leading, spacing: 12) {
         if monitor.phones.count > 1 || (monitor.selected == nil && !monitor.phones.isEmpty) {
           Picker("iPhone", selection: Binding(get: { monitor.selected }, set: { if let phone = $0 { monitor.select(phone) } })) {
-            if monitor.selected == nil { Text("Choose…").tag(Phone?.none) }
-            ForEach(monitor.phones) { Text($0.name).tag(Phone?.some($0)) }
+            if monitor.selected == nil { Text("Choose…").tag(Device?.none) }
+            ForEach(monitor.phones) { Text($0.name).tag(Device?.some($0)) }
+          }
+        }
+        if let watch = monitor.watch {
+          Toggle(isOn: $monitor.showWatch) {
+            HStack {
+              Label(watch.name, systemImage: "applewatch")
+              Spacer()
+              if monitor.watchStatus?.charging == true { Image(systemName: "bolt.fill").accessibilityLabel("Charging") }
+              Text(monitor.watchStatus.map { "\($0.percent)%" } ?? "–").monospacedDigit()
+            }
           }
         }
         Toggle("Start at login", isOn: $startAtLogin)
@@ -49,7 +59,7 @@ struct SettingsView: View {
 }
 
 private struct BatteryRing: View {
-  let status: PhoneStatus?
+  let status: BatteryStatus?
 
   var body: some View {
     let level = Double(status?.percent ?? 0) / 100
