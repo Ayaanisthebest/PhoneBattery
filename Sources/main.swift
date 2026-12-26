@@ -9,6 +9,7 @@ let refreshRequest = Notification.Name("\(bundleID).refresh")
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
   private let monitor = Monitor()
+  private let widgetUpdater = WidgetUpdater()
   private var window: NSWindow?
   private var terminate: DispatchSourceSignal?
 
@@ -21,6 +22,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     terminate?.setEventHandler { NSApp.terminate(nil) }
     terminate?.resume()
     monitor.start()
+    widgetUpdater.start()
     if !CommandLine.arguments.contains("--background") { openWindow() }
   }
 

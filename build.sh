@@ -7,11 +7,21 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp Resources/Info.plist "$APP/Contents/"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/"
-swiftc -O -swift-version 5 Sources/*.swift -o "$APP/Contents/MacOS/PhoneBattery"
+swiftc -O -swift-version 5 Sources/*.swift Shared/*.swift -o "$APP/Contents/MacOS/PhoneBattery"
+WIDGET="$APP/Contents/PlugIns/PhoneBatteryWidget.appex"
+mkdir -p "$WIDGET/Contents/MacOS"
+cp Widget/Info.plist "$WIDGET/Contents/"
+swiftc -O -swift-version 5 -parse-as-library -application-extension -module-name PhoneBatteryWidget \
+  Widget/*.swift Shared/*.swift -Xlinker -e -Xlinker _NSExtensionMain -o "$WIDGET/Contents/MacOS/PhoneBatteryWidget"
+codesign --force --sign - --entitlements Widget/Widget.entitlements "$WIDGET"
 codesign --force --sign - "$APP"
 echo "Built $APP"
 if [ "$1" = "--install" ]; then
-  pkill -x PhoneBattery && sleep 1 || true
+  if pkill -x PhoneBattery; then
+    # Opening the new copy fails while the old one is still closing.
+    for _ in 1 2 3 4 5 6 7 8 9 10; do pgrep -x PhoneBattery >/dev/null || break; sleep 0.5; done
+    sleep 2
+  fi
   rm -rf /Applications/PhoneBattery.app
   cp -R "$APP" /Applications/
   echo "Installed /Applications/PhoneBattery.app"

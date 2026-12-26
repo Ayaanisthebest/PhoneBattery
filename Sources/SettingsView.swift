@@ -37,7 +37,7 @@ struct SettingsView: View {
         }
         Toggle("Start at login", isOn: $startAtLogin)
           .onChange(of: startAtLogin) { _, enabled in LoginItem.set(enabled) }
-        Text("To see it on your desktop, Control-click the wallpaper, choose Edit Widgets and add Batteries. You can close this window; PhoneBattery keeps running.")
+        Text("To see it on your desktop, Control-click the wallpaper, choose Edit Widgets and add Battery Rings from PhoneBattery, or Apple’s Batteries. You can close this window; PhoneBattery keeps running.")
           .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
       }
       .frame(maxWidth: .infinity, alignment: .leading)
